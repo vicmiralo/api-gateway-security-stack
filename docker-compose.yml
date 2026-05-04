@@ -1,0 +1,34 @@
+services:
+  db-sensores:
+    image: postgres:15
+    container_name: db-sensores
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: sensores_db
+    networks:
+      - wso2-net
+
+  mi-backend:
+    build: . # <--- ¡Esto construye tu Dockerfile automáticamente!
+    # Borramos esta linea, ya que si hay dos instancias (2 nodos) con el mismo nombre,  Docker chocaria.
+    # container_name: mi-backend-python
+    depends_on:
+      - db-sensores
+    networks:
+      - wso2-net
+
+  wso2-am:
+    image: wso2/wso2am:latest
+    container_name: wso2-api-manager
+    ports:
+      - "9443:9443"
+      - "8243:8243"
+    networks:
+      - wso2-net
+    depends_on:
+      - mi-backend
+
+networks:
+  wso2-net:
+    external: true

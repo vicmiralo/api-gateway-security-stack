@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-sensores
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: mi-python
+  template:
+    metadata:
+      labels:
+        app: mi-python
+    spec:
+      containers:
+        - name: python-node
+          image: backend-sensores:latest # La imagen que ya construiste
+          imagePullPolicy: IfNotPresent # <--- ¡AÑADE ESTO! Es vital para imágenes locales
+          ports:
+            - containerPort: 8000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: svc-backend
+spec:
+  selector:
+    app: mi-python
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000

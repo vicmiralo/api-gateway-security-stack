@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wso2-control-plane
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: wso2-cp
+  template:
+    metadata:
+      labels:
+        app: wso2-cp
+    spec:
+      containers:
+        - name: wso2am-cp
+          image: wso2/wso2am:latest
+          ports:
+            - containerPort: 9443
+            - containerPort: 9611
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: svc-wso2-cp
+spec:
+  type: NodePort
+  selector:
+    app: wso2-cp
+  ports:
+    - name: admin-console
+      port: 9443
+      targetPort: 9443
+      nodePort: 31443
+    - name: traffic-mgr
+      port: 9611
+      targetPort: 9611
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wso2-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: wso2-gw
+  template:
+    metadata:
+      labels:
+        app: wso2-gw
+    spec:
+      containers:
+        - name: wso2am-gw
+          image: wso2/wso2am:latest
+          env:
+            - name: WSO2_CONFIG_FILE
+              value: "/home/wso2carbon/wso2-config/deployment.toml"
+          ports:
+            - containerPort: 8243
+          volumeMounts:
+            - name: config-volume
+              mountPath: "/home/wso2carbon/wso2-config" # Montamos el directorio entero
+      volumes:
+        - name: config-volume
+          configMap:
+            name: gw-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: svc-wso2-gw
+spec:
+  type: NodePort
+  selector:
+    app: wso2-gw
+  ports:
+    - name: https-gateway
+      port: 8243
+      targetPort: 8243
+      nodePort: 32243
